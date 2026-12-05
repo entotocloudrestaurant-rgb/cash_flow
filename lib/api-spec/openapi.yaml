@@ -1,0 +1,429 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Daily Cash Log API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: cash-log
+    description: Daily cash and foreign currency records
+  - name: dashboard
+    description: Daily and monthly summaries
+  - name: settings
+    description: Exchange rates and Google Sheets setup
+  - name: users
+    description: Role-based team access
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /session:
+    get:
+      operationId: getCurrentSession
+      tags: [users]
+      summary: Get the signed-in user's app access
+      responses:
+        "200":
+          description: Current app user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionUser"
+        "401":
+          description: Sign in required
+        "403":
+          description: Account has not been granted access
+  /cash-log:
+    get:
+      operationId: listCashLogEntries
+      tags: [cash-log]
+      summary: List cash log entries
+      parameters:
+        - in: query
+          name: dateFrom
+          schema: { type: string, format: date }
+        - in: query
+          name: dateTo
+          schema: { type: string, format: date }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200":
+          description: Matching entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CashLogEntry" }
+    post:
+      operationId: createCashLogEntry
+      tags: [cash-log]
+      summary: Create a cash log entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CashLogEntryInput" }
+      responses:
+        "201":
+          description: Created entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CashLogEntry" }
+  /cash-log/{id}:
+    patch:
+      operationId: updateCashLogEntry
+      tags: [cash-log]
+      summary: Update a cash log entry
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CashLogEntryInput" }
+      responses:
+        "200":
+          description: Updated entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CashLogEntry" }
+        "404": { description: Entry not found }
+    delete:
+      operationId: deleteCashLogEntry
+      tags: [cash-log]
+      summary: Delete a cash log entry
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Deleted entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404": { description: Entry not found }
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get dashboard totals and recent entries
+      responses:
+        "200":
+          description: Dashboard data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Dashboard" }
+  /summary:
+    get:
+      operationId: getDailySummary
+      tags: [dashboard]
+      summary: Get totals grouped by date
+      parameters:
+        - in: query
+          name: dateFrom
+          schema: { type: string, format: date }
+        - in: query
+          name: dateTo
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Daily summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DailySummary" }
+  /rates:
+    get:
+      operationId: getExchangeRates
+      tags: [settings]
+      summary: Get current exchange rates
+      responses:
+        "200":
+          description: Current rates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExchangeRates" }
+    put:
+      operationId: updateExchangeRates
+      tags: [settings]
+      summary: Update exchange rates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExchangeRatesInput" }
+      responses:
+        "200":
+          description: Updated rates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExchangeRates" }
+  /setup:
+    get:
+      operationId: getSheetSetup
+      tags: [settings]
+      summary: Get Google Sheet connection status
+      responses:
+        "200":
+          description: Sheet setup status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetSetup" }
+    post:
+      operationId: createDailyCashSpreadsheet
+      tags: [settings]
+      summary: Create the workbook-format Google Sheet
+      responses:
+        "201":
+          description: Created Google Sheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetSetup" }
+  /users:
+    get:
+      operationId: listTeamUsers
+      tags: [users]
+      summary: List app users
+      responses:
+        "200":
+          description: App users
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TeamUser" }
+    post:
+      operationId: createTeamUser
+      tags: [users]
+      summary: Grant a user app access
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TeamUserInput" }
+      responses:
+        "201":
+          description: User access created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamUser" }
+        "409":
+          description: This email already has a sign-in account or app access
+        "400":
+          description: Clerk rejected the password
+        "502":
+          description: Clerk could not create or look up the sign-in
+  /users/{id}:
+    patch:
+      operationId: updateTeamUser
+      tags: [users]
+      summary: Change a user's role or active status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TeamUserUpdate" }
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamUser" }
+        "404": { description: User not found }
+    delete:
+      operationId: revokeTeamUser
+      tags: [users]
+      summary: Revoke a user's app access
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Revoked user access
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404": { description: User not found }
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Message:
+      type: object
+      properties:
+        message: { type: string }
+      required: [message]
+    SessionUser:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        displayName: { type: string }
+        role:
+          type: string
+          enum: [SUPER_USER, MAIN_CASHIER, CASHIER]
+      required: [id, email, displayName, role]
+    CashLogEntry:
+      type: object
+      properties:
+        id: { type: string }
+        date: { type: string, format: date }
+        staff: { type: string }
+        shift: { type: string }
+        zNo: { type: string }
+        zReport: { type: number }
+        usdQty: { type: number }
+        usdBirr: { type: number }
+        euroQty: { type: number }
+        euroBirr: { type: number }
+        poundQty: { type: number }
+        poundBirr: { type: number }
+        cadQty: { type: number }
+        cadBirr: { type: number }
+        dirhamQty: { type: number }
+        dirhamBirr: { type: number }
+        rialQty: { type: number }
+        rialBirr: { type: number }
+        birrCash: { type: number }
+        posUsdQty: { type: number }
+        posUsdBirr: { type: number }
+        posBirr: { type: number }
+        mb: { type: number }
+        grandTotal: { type: number }
+        shortageOver: { type: number }
+        createdBy: { type: string }
+      required: [id, date, staff, shift, zNo, zReport, usdQty, usdBirr, euroQty, euroBirr, poundQty, poundBirr, cadQty, cadBirr, dirhamQty, dirhamBirr, rialQty, rialBirr, birrCash, posUsdQty, posUsdBirr, posBirr, mb, grandTotal, shortageOver, createdBy]
+    CashLogEntryInput:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        staff: { type: string, minLength: 1 }
+        shift: { type: string }
+        zNo: { type: string }
+        zReport: { type: number, minimum: 0 }
+        usdQty: { type: number, minimum: 0 }
+        euroQty: { type: number, minimum: 0 }
+        poundQty: { type: number, minimum: 0 }
+        cadQty: { type: number, minimum: 0 }
+        dirhamQty: { type: number, minimum: 0 }
+        rialQty: { type: number, minimum: 0 }
+        birrCash: { type: number, minimum: 0 }
+        posUsdQty: { type: number, minimum: 0 }
+        posBirr: { type: number, minimum: 0 }
+        mb: { type: number, minimum: 0 }
+      required: [date, staff, shift, zNo, zReport, usdQty, euroQty, poundQty, cadQty, dirhamQty, rialQty, birrCash, posUsdQty, posBirr, mb]
+    DailySummary:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        totalCash: { type: number }
+        totalMb: { type: number }
+        totalPos: { type: number }
+        totalSales: { type: number }
+        totalShortageOver: { type: number }
+      required: [date, totalCash, totalMb, totalPos, totalSales, totalShortageOver]
+    Dashboard:
+      type: object
+      properties:
+        today: { $ref: "#/components/schemas/DailySummary" }
+        month: { $ref: "#/components/schemas/DailySummary" }
+        entryCount: { type: integer }
+        recentEntries:
+          type: array
+          items: { $ref: "#/components/schemas/CashLogEntry" }
+      required: [today, month, entryCount, recentEntries]
+    ExchangeRates:
+      type: object
+      properties:
+        usd: { type: number }
+        euro: { type: number }
+        pound: { type: number }
+        cad: { type: number }
+        dirham: { type: number }
+        rial: { type: number }
+      required: [usd, euro, pound, cad, dirham, rial]
+    ExchangeRatesInput:
+      type: object
+      properties:
+        usd: { type: number, minimum: 0 }
+        euro: { type: number, minimum: 0 }
+        pound: { type: number, minimum: 0 }
+        cad: { type: number, minimum: 0 }
+        dirham: { type: number, minimum: 0 }
+        rial: { type: number, minimum: 0 }
+      required: [usd, euro, pound, cad, dirham, rial]
+    SheetSetup:
+      type: object
+      properties:
+        configured: { type: boolean }
+        spreadsheetId: { type: ["string", "null"] }
+        spreadsheetUrl: { type: ["string", "null"], format: uri }
+      required: [configured, spreadsheetId, spreadsheetUrl]
+    TeamUser:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        displayName: { type: string }
+        role:
+          type: string
+          enum: [SUPER_USER, MAIN_CASHIER, CASHIER]
+        active: { type: boolean }
+        lastActiveAt: { type: ["string", "null"], format: date-time }
+      required: [id, email, displayName, role, active, lastActiveAt]
+    TeamUserInput:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        displayName: { type: string, minLength: 1 }
+        password: { type: string, minLength: 8, writeOnly: true }
+        role:
+          type: string
+          enum: [SUPER_USER, MAIN_CASHIER, CASHIER]
+      required: [email, displayName, password, role]
+      additionalProperties: false
+    TeamUserUpdate:
+      type: object
+      properties:
+        displayName: { type: string, minLength: 1 }
+        role:
+          type: string
+          enum: [SUPER_USER, MAIN_CASHIER, CASHIER]
+        active: { type: boolean }
+      additionalProperties: false
+

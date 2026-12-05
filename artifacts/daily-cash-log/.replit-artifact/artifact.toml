@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Daily Cash Log"
+description = "A role-based daily cash and currency log that mirrors the provided Excel workbook, calculates Birr totals and shortages automatically, summarizes daily activity, and stores records in a private Google Sheet."
+version = "1.0.0"
+id = "artifacts/daily-cash-log"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20112
+
+[services.development]
+run = "pnpm --filter @workspace/daily-cash-log run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/daily-cash-log", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/daily-cash-log/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20112"
+BASE_PATH = "/"

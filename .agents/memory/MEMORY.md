@@ -1,0 +1,3 @@
+- [Cash summary calculations](cash-summary-calculations.md) — include every converted cash currency in daily totals, not just a subset.
+- [Cash sheet formulas](cash-sheet-formulas.md) — compute displayed totals from input quantities and current rates; use explicit row references for appended formulas.
+- [Google Sheets format support](google-sheets-format.md) — the connected Sheets API edits native Google Sheets, not Drive-hosted Office workbooks.
